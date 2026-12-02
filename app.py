@@ -1,7 +1,7 @@
-"""LIM La tira de colores - v1.1 (Streamlit).
+"""LIM La tira de colores - v1.2 (Streamlit).
 
 Herramienta de exploración matemática para estudiantes de primaria avanzada y
-secundaria inicial, con orientaciones para docentes.
+secundaria inicial, con propuestas de exploración autónoma.
 """
 
 from __future__ import annotations
@@ -289,59 +289,39 @@ def argument_tab() -> None:
                 st.info(f'El casillero {number} es {color_at(number, palette).lower()}, pero no refuta la razón {which}. Probá con otro.')
 
 
-def teacher_view():
-    st.subheader('Orientaciones para docentes')
-    st.write('Este apartado está pensado para coordinar discusiones en los últimos años de primaria y los primeros de secundaria. No requiere conocimientos de programación.')
+def about_view() -> None:
+    st.subheader('Acerca del laboratorio')
+    st.write('Laboratorio Interactivo de Matemática (LIM) desarrollado como '
+             'recurso educativo para la exploración de la tira de colores, '
+             'en el marco de la Diplomatura Universitaria en Enseñanza de la Matemática.')
+    st.markdown('**Autoría:** Fernando J. Bifano.')
+    st.markdown('**Materiales de referencia**')
     st.markdown('''
-    **Progresión sugerida**
-
-    1. Comenzar con una tira de cuatro colores y solicitar anticipaciones sin prolongarla físicamente.
-    2. Trabajar la búsqueda **completa** de rojos entre 59 y 79; discutir cómo se controlan los extremos.
-    3. Retomar el registro de clase del Ateneo INFoD, en especial los procedimientos de Ivo y Eliana.
-    4. Cambiar el período y las condiciones; después, estudiar las familias en la tira de cinco colores.
-    5. Volver a la tira de cuatro colores para evaluar argumentos sobre el casillero 2815.
-
-    **Focos de transición**
-
-    - *Epistemológico*: de calcular resultados a estudiar relaciones, restos, familias y condiciones.
-    - *Cognitivo*: de producir casos a justificar que una búsqueda es completa.
-    - *Semiótico*: de una tira coloreada y cálculos numéricos a expresiones con letras.
-    - *Discursivo*: distinguir ejemplos, contraejemplos, conjeturas y razones suficientes.
-    - *Didáctico*: qué prácticas promueven las preguntas y la puesta en común.
+    - INFoD (2018), Ateneo 1, «El caso de la tira de colores».
+    - Secuencia didáctica sobre el casillero 2815.
     ''')
-    with st.expander('Referencias para coordinar la discusión (contiene respuestas)'):
-        st.markdown('''
-        - En la tira original, los rojos entre 59 y 79 son **60, 64, 68, 72, 76**.
-        - En esa misma tira, **2815 = 4 × 703 + 3**: el casillero es **amarillo**.
-        - Son suficientes las razones **III y IV**. Las razones I y II no bastan: **5** es múltiplo de 5 y verde; **9 ÷ 4** no es exacto y, sin embargo, el casillero 9 es verde.
-        - En cinco colores, **5n + 4** describe todos los naranjas; **10n + 4** describe solo una parte de ellos. Por ejemplo, 9 es naranja pero no puede obtenerse con 10n + 4 para n natural.
-        - La comparación de estas familias permite discutir el alcance de una generalidad y la diferencia entre condición suficiente y caracterización.
-        ''')
-    st.caption('Materiales de referencia: INFoD (2018), Ateneo 1, «El caso de la tira de colores»; secuencia didáctica sobre el casillero 2815. Adaptación interactiva para la Diplomatura Universitaria en Enseñanza de la Matemática.')
+    st.caption('Adaptación interactiva de propuestas de enseñanza. Las respuestas '
+               'se utilizan durante la sesión; el LIM no conserva un registro '
+               'persistente de las producciones.')
 
 
 page_header()
-with st.sidebar:
-    st.header('Modalidad')
-    mode = st.radio('Elegí cómo utilizar el LIM', ['Para estudiantes', 'Orientaciones docentes'], label_visibility='collapsed')
-    st.caption('Las respuestas se utilizan durante la sesión; el LIM no conserva un registro persistente de las producciones.')
-
-if mode == 'Para estudiantes':
-    t1, t2, t3, t4 = st.tabs([
-        'Explorar la tira', 'Intervalos', 'Familias numéricas', 'Desafío 2815'
-    ])
-    with t1:
-        current_palette = explore_tab()
-    with t2:
-        intervals_tab(current_palette)
-    with t3:
-        families_tab()
-    with t4:
-        argument_tab()
-else:
-    teacher_view()
+t1, t2, t3, t4, t5 = st.tabs([
+    'Explorar la tira', 'Intervalos', 'Familias numéricas', 'Desafío 2815',
+    'Acerca del laboratorio'
+])
+with t1:
+    current_palette = explore_tab()
+with t2:
+    intervals_tab(current_palette)
+with t3:
+    families_tab()
+with t4:
+    argument_tab()
+with t5:
+    about_view()
 
 contact = os.getenv('LIM_CONTACT_EMAIL', '').strip()
 if contact:
     st.caption(f'Consultas y comentarios: {contact}')
-st.caption('LIM La tira de colores · versión 1.1 · Uso educativo')
+st.caption('LIM La tira de colores · versión 1.2 · Uso educativo')
