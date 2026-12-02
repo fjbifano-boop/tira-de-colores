@@ -1,4 +1,4 @@
-"""LIM La tira de colores - v1.0 (Streamlit).
+"""LIM La tira de colores - v1.1 (Streamlit).
 
 Herramienta de exploración matemática para estudiantes de primaria avanzada y
 secundaria inicial, con orientaciones para docentes.
@@ -76,6 +76,12 @@ def page_header():
     )
 
 
+def reset_prediction() -> None:
+    """Descarta el resultado y las respuestas de la predicción anterior."""
+    for key in ('prediction', 'prediction_color', 'prediction_reason'):
+        st.session_state.pop(key, None)
+
+
 def explore_tab() -> tuple[str, ...] | None:
     st.subheader('1 · Explorar una tira')
     st.write('Elegí cuántos colores tiene la tira y en qué orden se repiten. El casillero 0 es el primero del período.')
@@ -90,32 +96,59 @@ def explore_tab() -> tuple[str, ...] | None:
     try:
         palette = validate_palette(picked)
     except ValueError:
+        reset_prediction()
+        st.session_state.pop('prediction_config', None)
         st.error('Los colores del período deben ser todos distintos. Cambiá las opciones repetidas para continuar.')
         return None
 
     st.caption('Los colores y sus nombres aparecen juntos, para no depender únicamente de la percepción del color.')
     draw_strip(0, 11, palette)
     st.markdown('**Un casillero lejano**')
-    with st.form('prediction_form'):
-        target = int(st.number_input('¿Qué casillero querés investigar?', min_value=0, max_value=1_000_000,
-                                     value=2815, step=1))
-        prediction = st.selectbox('Antes de comprobar: ¿de qué color pensás que es?', palette)
-        reason = st.text_area('¿Cómo lo anticipaste? (opcional)', max_chars=700, height=85)
-        submitted = st.form_submit_button('Comprobar mi predicción')
-    if submitted:
-        st.session_state['prediction'] = (target, tuple(palette), prediction, reason)
+    # Fuera del formulario: cambiar de casillero oculta inmediatamente
+    # cualquier resultado anterior, sin necesidad de enviar una respuesta.
+    target = int(st.number_input('¿Qué casillero querés investigar?', min_value=15,
+                                 max_value=1_000_000, value=2815, step=1,
+                                 key='prediction_target'))
+    cfg = (target, tuple(palette))
+    if st.session_state.get('prediction_config') != cfg:
+        reset_prediction()
+        st.session_state['prediction_config'] = cfg
+
     feedback = st.session_state.get('prediction')
-    if feedback and feedback[0] == target and feedback[1] == tuple(palette):
+    if feedback is None:
+        st.caption('Observá el tramo inicial de la tira y anticipá el color del casillero elegido.')
+        # No dibujar los casilleros vecinos antes de verificar: permitirían
+        # resolver la tarea por lectura local de la tira.
+        draw_strip(target, target, palette, hidden={target})
+        with st.form('prediction_form'):
+            prediction = st.selectbox('¿De qué color pensás que es?', palette,
+                                      index=None, placeholder='Elegí un color',
+                                      key='prediction_color')
+            reason = st.text_area('¿Cómo lo anticipaste? Explicá tu procedimiento.',
+                                  max_chars=700, height=100, key='prediction_reason')
+            submitted = st.form_submit_button('Comprobar mi predicción')
+        if submitted:
+            if prediction is None:
+                st.warning('Elegí un color antes de comprobar tu predicción.')
+            elif not reason.strip():
+                st.warning('Escribí cómo llegaste a tu predicción antes de comprobarla.')
+            else:
+                st.session_state['prediction'] = (target, tuple(palette), prediction, reason.strip())
+                st.rerun()
+        st.caption('El color y los casilleros vecinos se revelarán después de enviar tu predicción y su justificación.')
+    else:
         true_color = color_at(target, palette)
-        draw_strip(max(0, target - 3), target + 3, palette)
+        st.markdown('**Verificación de la predicción**')
+        st.write(f'Tu predicción: {feedback[2].lower()}.')
+        st.write('Tu explicación:', feedback[3])
+        draw_strip(target - 3, target + 3, palette)
         if feedback[2] == true_color:
             st.success(f'El casillero {target} es {true_color.lower()}. Tu predicción coincide.')
         else:
             st.info(f'El casillero {target} es {true_color.lower()}. ¿Qué revisarías de tu procedimiento?')
         st.write('¿Por qué tu procedimiento serviría también para otros casilleros?')
-    else:
-        draw_strip(max(0, target - 3), target + 3, palette, hidden={target})
-        st.caption('El color del casillero elegido se mantiene oculto hasta que envíes tu predicción.')
+        st.button('Iniciar otra predicción', key='prediction_restart', on_click=reset_prediction)
+        st.caption('También podés cambiar el número del casillero para iniciar una nueva predicción.')
     return palette
 
 
@@ -311,4 +344,4 @@ else:
 contact = os.getenv('LIM_CONTACT_EMAIL', '').strip()
 if contact:
     st.caption(f'Consultas y comentarios: {contact}')
-st.caption('LIM La tira de colores · versión 1.0 · Uso educativo')
+st.caption('LIM La tira de colores · versión 1.1 · Uso educativo')
